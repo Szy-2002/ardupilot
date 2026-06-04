@@ -73,7 +73,7 @@ const AP_Scheduler::Task Plane::scheduler_tasks[] = {
 #endif
     //SCHED_TASK(uart_to_stm, 500, 100, 52),//szy
     //SCHED_TASK(uart_to_foc, 10, 200, 52),
-    //SCHED_TASK(Read_encoder, 150, 20, 53),
+    SCHED_TASK(Read_encoder, 150, 20, 53),
 
     SCHED_TASK(ekf_check,              10,     75,  54),
     SCHED_TASK_CLASS(GCS,            (GCS*)&plane._gcs,       update_receive,   300,  500,  57),
@@ -721,23 +721,24 @@ void Plane::update_flight_stage(void)
 
 
 //编码器读取函数体，用于磁环编码器的读取
-// void Plane::Read_encoder(void)
-// {
-//     static uint8_t RS485_TX_BUFFER[] = {0x01, 0x03, 0xA3, 0x48, 0x00, 0x01, 0x26, 0x58};
-//     static uint8_t RS485_RX_BUFFER[7] = {0};
+void Plane::Read_encoder(void)
+{
+    static uint8_t RS485_TX_BUFFER[] = {0x01, 0x03, 0xA3, 0x48, 0x00, 0x01, 0x26, 0x58};
+    static uint8_t RS485_RX_BUFFER[7] = {0};
     
-//     float phasenow_temp = 0;
-//     hal.serial(1)->write(RS485_TX_BUFFER, sizeof(RS485_TX_BUFFER));                              
-//     hal.serial(1)->read(RS485_RX_BUFFER, sizeof(RS485_RX_BUFFER));                               //  串口1
-//     phasenow_temp = 360.0f - (RS485_RX_BUFFER[3] << 8 | RS485_RX_BUFFER[4]) / 16383.0f * 360.0f; // 0~360
-//     if (phasenow_temp > 360.0)
-//         phase_now = phasenow_temp - 360.0;
-//     else if (phasenow_temp < 0.0)
-//         phase_now = phasenow_temp + 360.0;
-//     else
-//         phase_now = phasenow_temp;//最终角度数据储存在phase_now 中
-//     gcs().send_text(MAV_SEVERITY_DEBUG,"phase_now:%.2f,CH7:%d,GLIDE:%d", phase_now, RC_Channels::get_radio_in(CH_7), glide_flag);
-// }
+    float phasenow_temp = 0;
+    hal.serial(1)->write(RS485_TX_BUFFER, sizeof(RS485_TX_BUFFER));                              
+    hal.serial(1)->read(RS485_RX_BUFFER, sizeof(RS485_RX_BUFFER));                               //  串口1
+    phasenow_temp = 360.0f - (RS485_RX_BUFFER[3] << 8 | RS485_RX_BUFFER[4]) / 16383.0f * 360.0f; // 0~360
+    if (phasenow_temp > 360.0)
+        phase_now = phasenow_temp - 360.0;
+    else if (phasenow_temp < 0.0)
+        phase_now = phasenow_temp + 360.0;
+    else
+        phase_now = phasenow_temp;//最终角度数据储存在phase_now 中
+    // mechanical_glide_ch8_manual: debug output follows the CH8 manual-mode glide switch.
+    gcs().send_text(MAV_SEVERITY_DEBUG,"phase_now:%.2f,CH8:%d,GLIDE:%d", phase_now, RC_Channels::get_radio_in(CH_8), glide_flag);
+}
 
 
 

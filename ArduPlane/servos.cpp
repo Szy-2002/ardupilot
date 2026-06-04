@@ -375,42 +375,53 @@ void Plane::set_servos_idle(void)
  */
 void Plane::set_servos_manual_passthrough(void)
 {
-    // 3211detection: trigger one aileron 3211 excitation when RC channel 6 goes high
+    // 3211detection: trigger one control-surface 3211 excitation when RC channel 6 goes high
     const uint16_t ch6_pwm = RC_Channels::get_radio_in(CH_6);
     if (ch6_pwm > 1600) {
         const uint32_t now_ms = AP_HAL::millis();
-        if (!aileron_3211_switch_high) {
-            aileron_3211_active = true;
-            aileron_3211_start_ms = now_ms;
+        if (!manual_3211_switch_high) {
+            manual_3211_active = true;
+            manual_3211_start_ms = now_ms;
         }
-        aileron_3211_switch_high = true;
+        manual_3211_switch_high = true;
     } else {
-        aileron_3211_active = false;
-        aileron_3211_switch_high = false;
+        manual_3211_active = false;
+        manual_3211_switch_high = false;
     }
 
-    // 3211detection: output 1850/1150/1850/1150 for 3s/2s/1s/1s, then hold trim
-    if (aileron_3211_switch_high) {
-        uint16_t aileron_pwm = 1500;
-        if (aileron_3211_active) {
-            const uint32_t elapsed_ms = AP_HAL::millis() - aileron_3211_start_ms;
-            if (elapsed_ms < 3000) {
-                aileron_pwm = 1850;
-            } else if (elapsed_ms < 5000) {
-                aileron_pwm = 1150;
-            } else if (elapsed_ms < 6000) {
-                aileron_pwm = 1850;
-            } else if (elapsed_ms < 7000) {
-                aileron_pwm = 1150;
+    // 3211detection: channel 7 selects aileron below/equal 1600, elevator above 1600
+    const bool manual_3211_use_elevator = RC_Channels::get_radio_in(CH_7) > 1600;
+
+    // 3211detection: short 3-2-1-1 excitation for the unpowered, statically unstable fixed-wing state.
+    // 3211detection: 40% of the 800-2200 PWM range around 1500 is 1780/1220.
+    // 3211detection: base time is 200ms: output 1780/1220/1780/1220 for 600/400/200/200ms, then hold trim.
+    if (manual_3211_switch_high) {
+        uint16_t excitation_pwm = 1500;
+        if (manual_3211_active) {
+            const uint32_t elapsed_ms = AP_HAL::millis() - manual_3211_start_ms;
+            if (elapsed_ms < 600) {
+                excitation_pwm = 1780;
+            } else if (elapsed_ms < 1000) {
+                excitation_pwm = 1220;
+            } else if (elapsed_ms < 1200) {
+                excitation_pwm = 1780;
+            } else if (elapsed_ms < 1400) {
+                excitation_pwm = 1220;
             } else {
-                aileron_3211_active = false;
+                manual_3211_active = false;
             }
         }
-        SRV_Channels::set_output_pwm(SRV_Channel::k_aileron, aileron_pwm);
+        if (manual_3211_use_elevator) {
+            SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, roll_in_expo(false));
+            SRV_Channels::set_output_pwm(SRV_Channel::k_elevator, excitation_pwm);
+        } else {
+            SRV_Channels::set_output_pwm(SRV_Channel::k_aileron, excitation_pwm);
+            SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, pitch_in_expo(false));
+        }
     } else {
         SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, roll_in_expo(false));
+        SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, pitch_in_expo(false));
     }
-    SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, pitch_in_expo(false));
     SRV_Channels::set_output_scaled(SRV_Channel::k_rudder, rudder_in_expo(false));
     float throttle = get_throttle_input(true);
     SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, throttle);
@@ -427,6 +438,49 @@ void Plane::set_servos_manual_passthrough(void)
         SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, throttle);
     }
 #endif
+
+    // mechanical_glide_ch8_manual: begin manual-mode mechanical glide throttle override
+    // mechanical_glide_ch8_manual: CH8 low enables glide logic; CH8 high/mid returns MANUAL throttle passthrough.
+    static int glide_delay = 0;
+    const uint16_t ch8_pwm = RC_Channels::get_radio_in(CH_8);
+    glide_flag = ch8_pwm < 1400;
+
+    ready_for_glide = (phase_now > 93.0f && phase_now < 123.0f);
+    if (!glide_flag) {
+        glide_delay = 0;
+        is_gliding = false;
+        ready_for_brake = false;
+        SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, throttle);
+    } else {
+        if (throttle <= 20) {
+            if (!is_gliding && phase_now > 178.0f && phase_now < 208.0f) {
+                glide_delay++;
+            }
+            if (glide_delay > 1) {
+                ready_for_brake = true;
+            }
+
+            if (ready_for_brake) {
+                if (is_gliding) {
+                    SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 0);
+                } else {
+                    SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 20);
+                }
+                if (ready_for_glide) {
+                    SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 0);
+                    is_gliding = true;
+                }
+            } else {
+                SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 20);
+            }
+        } else {
+            glide_delay = 0;
+            is_gliding = false;
+            ready_for_brake = false;
+            SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, throttle);
+        }
+    }
+    // mechanical_glide_ch8_manual: end manual-mode mechanical glide throttle override
 }
 
 /*
@@ -518,9 +572,7 @@ void Plane::throttle_watt_limiter(int8_t &min_throttle, int8_t &max_throttle)
  */
 void Plane::set_servos_controlled(void)
 {
-     //static int delay = 0;//延迟标志
-     //uint16_t CH7;//机械滑翔
-
+    // mechanical_glide_ch8_manual: mechanical glide throttle logic was moved to MANUAL passthrough.
     if (flight_stage == AP_Vehicle::FixedWing::FLIGHT_LAND) {
         // allow landing to override servos if it would like to
         landing.override_servos();
@@ -608,66 +660,6 @@ void Plane::set_servos_controlled(void)
             //get throttle, but adjust center to output TRIM_THROTTLE if flight option set
             SRV_Channels::set_output_scaled(SRV_Channel::k_throttle,
                                             constrain_int16(get_adjusted_throttle_input(true), min_throttle, max_throttle));
-        //     gcs().send_text(MAV_SEVERITY_INFO,"gliding ok");
-        //     int8_t throttle = get_throttle_input(true);//获得当前油门
-        //     CH7 = RC_Channels::get_radio_in(CH_7); // 1647  1457    1230 通道7拨杆 
-        //     if (CH7 < 1400)//通道7拨杆 拨到最下面的时候切换可以滑翔的模式（这个拨杆用处不大，主要是刚开始调试的时候为了安全 可以切回正常模式）
-        //     {
-        //         glide_flag = true; 
-        //     }
-        //     else
-        //     {
-        //         glide_flag = false; 
-        //     }
-
-        //     if (phase_now > 34 && phase_now < 64)//当编码器数据在这个区间的时候，可以切换滑翔
-        //         ready_for_glide = true;
-        //     else
-        //         ready_for_glide = false;
-        //     if (glide_flag == false)//如果不是可滑翔模式 按遥控器指令输出速度
-        //     {
-        //         delay = 0;
-        //         is_gliding = false;
-        //         ready_for_brake = false;
-        //         SRV_Channels::set_output_scaled(SRV_Channel::k_throttle,
-        //                                      constrain_int16(get_adjusted_throttle_input(true), min_throttle, max_throttle));
-        //     }
-        //     else//如果已经切换可滑翔模式
-        //     {
-        //         if (throttle <= 20)//如果油门小于20，就切换滑翔
-        //         {
-        //             if (is_gliding == false && phase_now > 132 && phase_now < 162)
-        //                 delay++;
-        //             if (delay > 1)//这个delay主要用来防止编码器波动产生错误数据，同时也是为了在切换滑翔后让曲柄再转一圈，提高棘轮卡入成功率
-        //                 ready_for_brake = true;
-
-        //             if (ready_for_brake == true)
-        //             {
-        //                 if (is_gliding == true)//如果已经在滑翔了，则不用确认ready_for_glide标志位是否为true，因为需要持续滑翔 
-        //                     SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 0);
-        //                 else if (is_gliding == false)
-        //                     SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 20); //
-        //                 if (ready_for_glide == true) //如果所有标志位条件都满足，那么油门关0，开始滑翔
-        //                 {
-        //                     SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 0); // 
-        //                     is_gliding = true;
-        //                 }
-        //             }
-        //             if (ready_for_brake == false)
-        //             {
-        //                 SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 20); //
-        //             }
-        //         }
-        //         else
-        //         {
-        //             delay = 0;
-        //             is_gliding = false;
-        //             ready_for_brake = false;
-        //             //SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, throttle);
-        //             SRV_Channels::set_output_scaled(SRV_Channel::k_throttle,
-        //                                      constrain_int16(get_adjusted_throttle_input(true), min_throttle, max_throttle));
-        //         }
-        //     }//机械滑翔
         }
     } else if (control_mode->is_guided_mode() &&
                guided_throttle_passthru) {

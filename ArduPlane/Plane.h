@@ -212,10 +212,10 @@ private:
     bool training_manual_roll;  // user has manual roll control
     bool training_manual_pitch; // user has manual pitch control
 
-    // 3211detection: manual-mode aileron excitation state
-    bool aileron_3211_active = false;
-    bool aileron_3211_switch_high = false;
-    uint32_t aileron_3211_start_ms = 0;
+    // 3211detection: manual-mode control-surface excitation state
+    bool manual_3211_active = false;
+    bool manual_3211_switch_high = false;
+    uint32_t manual_3211_start_ms = 0;
 
     /*
       keep steering and rudder control separated until we update servos,
@@ -1232,14 +1232,15 @@ private:
 
     //void uart_to_stm(void);//szy
 
-    //void Read_encoder(void);//编码器读取函数定义
-    // #define GLIDE_PHASE	        90
-    // #define PHASE_MIDDLE	    115
-    // float phase_now;//编码器实时角度
-    // bool is_gliding;
-    // bool ready_for_glide;
-    // bool ready_for_brake;
-    // bool glide_flag;
+    //机械滑翔相关变量
+    void Read_encoder(void);//编码器读取函数定义
+    #define GLIDE_PHASE	        90
+    #define PHASE_MIDDLE	    115
+    float phase_now;//编码器实时角度
+    bool is_gliding;
+    bool ready_for_glide;
+    bool ready_for_brake;
+    bool glide_flag;
 
 public:
     void failsafe_check(void);

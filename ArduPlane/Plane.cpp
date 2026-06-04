@@ -28,11 +28,11 @@ Plane::Plane(void)
 {
     // C++11 doesn't allow in-class initialisation of bitfields
     auto_state.takeoff_complete = true;
-    //szy
-    // is_gliding = false;
-    // ready_for_glide = false;
-    // ready_for_brake = false;
-    // glide_flag = false;//机械滑翔相关变量初始化
+    //机械滑翔相关变量初始化
+    is_gliding = false;
+    ready_for_glide = false;
+    ready_for_brake = false;
+    glide_flag = false;
 }
 
 
