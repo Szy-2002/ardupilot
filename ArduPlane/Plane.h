@@ -212,6 +212,11 @@ private:
     bool training_manual_roll;  // user has manual roll control
     bool training_manual_pitch; // user has manual pitch control
 
+    // 3211detection: manual-mode aileron excitation state
+    bool aileron_3211_active = false;
+    bool aileron_3211_switch_high = false;
+    uint32_t aileron_3211_start_ms = 0;
+
     /*
       keep steering and rudder control separated until we update servos,
       to allow for a separate wheel servo from rudder servo
@@ -1203,6 +1208,38 @@ private:
     float roll_in_expo(bool use_dz) const;
     float pitch_in_expo(bool use_dz) const;
     float rudder_in_expo(bool use_dz) const;
+
+    //foc control
+    // float flapping_angle;
+    // int32_t rpm;
+    // #define LIMIT_MIN(x, min) ((x < min) ? min : x)
+    // #define LIMIT_MAX(x, max) ((x > max) ? max : x)
+    // #define LIMIT_RANGE(x,min,max) ((x)<(min)?(min):((x)>(max)?(max):(x)))
+    // #define CH3_UP_LIMIT		    1934.0f
+    // #define CH3_DOWN_LIMIT	        1095.0f
+    // #define FOC_UP_LIMIT		    300.0f		
+    // #define FOC_DOWN_LIMIT	        0
+    // #define FOC_K 				    (FOC_UP_LIMIT-FOC_DOWN_LIMIT)/(CH3_UP_LIMIT-CH3_DOWN_LIMIT)
+    // #define FOC_B 				    (FOC_UP_LIMIT-FOC_K*CH3_UP_LIMIT)
+    // #define CH7_UP_LIMIT		    1934.0f
+    // #define CH7_DOWN_LIMIT	        1095.0f
+    // #define TARGET_UP_LIMIT		    360.0f      //angle
+    // #define TARGET_DOWN_LIMIT	    0
+    // #define TARGET_K 				(TARGET_UP_LIMIT-TARGET_DOWN_LIMIT)/(CH7_UP_LIMIT-CH7_DOWN_LIMIT)
+    // #define TARGET_B 				(TARGET_UP_LIMIT-TARGET_K*CH7_UP_LIMIT)   
+    // void uart_to_foc(void);
+    //void Log_Write_Encoder(void);
+
+    //void uart_to_stm(void);//szy
+
+    //void Read_encoder(void);//编码器读取函数定义
+    // #define GLIDE_PHASE	        90
+    // #define PHASE_MIDDLE	    115
+    // float phase_now;//编码器实时角度
+    // bool is_gliding;
+    // bool ready_for_glide;
+    // bool ready_for_brake;
+    // bool glide_flag;
 
 public:
     void failsafe_check(void);
