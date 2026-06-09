@@ -25,49 +25,41 @@ static float smc_attitude_sat(float value)
     return constrain_float(value, -1.0f, 1.0f);
 }
 
-// smc_attitude_ch6: discrete outer-loop reaching law; angle units are deg, rate output is deg/s.
-static float smc_attitude_rate_cmd(float angle_cmd_deg, float angle_deg, float dt, float rate_limit_dps)
+// smc_attitude_ch6: model-light outer loop; angle units are deg, rate output is deg/s.
+static float smc_attitude_rate_cmd(float angle_cmd_deg, float angle_deg, float rate_limit_dps)
 {
-    const float rho = 0.97f;
-    const float reach_gain = 0.01f;
-    const float boundary_deg = 2.0f;
+    const float angle_gain = 2.0f;
+    const float boundary_deg = 5.0f;
     const float err_deg = angle_deg - angle_cmd_deg;
-    const float next_angle_deg = angle_cmd_deg + rho * err_deg - reach_gain * smc_attitude_sat(err_deg / boundary_deg);
-    return constrain_float((next_angle_deg - angle_deg) / MAX(dt, 0.0025f), -rate_limit_dps, rate_limit_dps);
+    const float rate_cmd_dps = -angle_gain * boundary_deg * smc_attitude_sat(err_deg / boundary_deg);
+    return constrain_float(rate_cmd_dps, -rate_limit_dps, rate_limit_dps);
 }
 
-// smc_attitude_ch6: roll-rate inner loop using p(k+1)=Aphi*phi(k)+Ap*p(k)+Bp*delta_a(k).
-static float smc_roll_surface_out(float roll_cmd_deg, float roll_deg, float p_dps, float dt)
+// smc_attitude_ch6: model-light roll-rate sliding control. Positive roll error commands opposite aileron.
+static float smc_roll_surface_out(float roll_cmd_deg, float roll_deg, float p_dps)
 {
-    const float a_phi = 0.039140346f;
-    const float a_p = 0.93621352f;
-    const float b_p = 0.059782341f;
-    const float rho = 0.65f;
-    const float reach_gain = 1.0f;
-    const float boundary_dps = 5.0f;
-    const float output_limit = 1800.0f; // 40% of SERVO_MAX; maps to about 1220-1780 PWM with 800-2200 limits.
+    const float rate_gain = 700.0f;
+    const float damping_gain = 6.0f;
+    const float boundary_dps = 20.0f;
+    const float output_limit = 3150.0f; // 70% of SERVO_MAX.
 
-    const float p_cmd_dps = smc_attitude_rate_cmd(roll_cmd_deg, roll_deg, dt, 45.0f);
+    const float p_cmd_dps = smc_attitude_rate_cmd(roll_cmd_deg, roll_deg, 25.0f);
     const float s_dps = p_dps - p_cmd_dps;
-    const float delta_a = (p_cmd_dps + rho * s_dps - reach_gain * smc_attitude_sat(s_dps / boundary_dps) -
-                           a_phi * roll_deg - a_p * p_dps) / b_p;
+    const float delta_a = -rate_gain * smc_attitude_sat(s_dps / boundary_dps) - damping_gain * p_dps;
     return constrain_float(delta_a, -output_limit, output_limit);
 }
 
-// smc_attitude_ch6: pitch-rate inner loop using q(k+1)=Aq*q(k)+Bq*delta_e(k).
-static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q_dps, float dt)
+// smc_attitude_ch6: model-light pitch-rate sliding control. Positive pitch error commands opposite elevator.
+static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q_dps)
 {
-    const float a_q = 0.98680524f;
-    const float b_q = 0.10949605f;
-    const float rho = 0.65f;
-    const float reach_gain = 1.0f;
-    const float boundary_dps = 5.0f;
-    const float output_limit = 1800.0f; // 40% of SERVO_MAX; maps to about 1220-1780 PWM with 800-2200 limits.
+    const float rate_gain = 700.0f;
+    const float damping_gain = 6.0f;
+    const float boundary_dps = 20.0f;
+    const float output_limit = 3150.0f; // 70% of SERVO_MAX.
 
-    const float q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, dt, 30.0f);
+    const float q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 20.0f);
     const float s_dps = q_dps - q_cmd_dps;
-    const float delta_e = (q_cmd_dps + rho * s_dps - reach_gain * smc_attitude_sat(s_dps / boundary_dps) -
-                           a_q * q_dps) / b_q;
+    const float delta_e = -rate_gain * smc_attitude_sat(s_dps / boundary_dps) - damping_gain * q_dps;
     return constrain_float(delta_e, -output_limit, output_limit);
 }
 
@@ -439,8 +431,8 @@ void Plane::set_servos_manual_passthrough(void)
         const float p_dps = degrees(gyro.x);
         const float q_dps = degrees(gyro.y);
 
-        SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, smc_roll_surface_out(roll_cmd_deg, roll_deg, p_dps, G_Dt));
-        SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, smc_pitch_surface_out(pitch_cmd_deg, pitch_deg, q_dps, G_Dt));
+        SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, smc_roll_surface_out(roll_cmd_deg, roll_deg, p_dps));
+        SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, smc_pitch_surface_out(pitch_cmd_deg, pitch_deg, q_dps));
     } else {
         SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, roll_in_expo(false));
         SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, pitch_in_expo(false));
