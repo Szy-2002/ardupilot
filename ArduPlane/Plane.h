@@ -212,6 +212,19 @@ private:
     bool training_manual_roll;  // user has manual roll control
     bool training_manual_pitch; // user has manual pitch control
 
+    // smc_attitude_ch6: cached debug data written by the logging task
+    struct {
+        bool active;
+        float roll_err_deg;
+        float p_cmd_dps;
+        float p_err_dps;
+        float aileron_out;
+        float pitch_err_deg;
+        float q_cmd_dps;
+        float q_err_dps;
+        float elevator_out;
+    } smc_log;
+
     /*
       keep steering and rudder control separated until we update servos,
       to allow for a separate wheel servo from rudder servo
@@ -886,6 +899,7 @@ private:
     void Log_Write_Nav_Tuning();
     void Log_Write_Status();
     void Log_Write_RC(void);
+    void Log_Write_SMC(void);
     void Log_Write_Vehicle_Startup_Messages();
     void Log_Write_AETR();
     void Log_Write_MavCmdI(const mavlink_command_int_t &packet);

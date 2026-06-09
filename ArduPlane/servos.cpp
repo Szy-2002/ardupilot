@@ -49,6 +49,15 @@ static float smc_roll_surface_out(float roll_cmd_deg, float roll_deg, float p_dp
     return constrain_float(delta_a, -output_limit, output_limit);
 }
 
+// smc_attitude_ch6: expose roll outer/inner errors for low-rate debug output.
+static void smc_roll_debug(float roll_cmd_deg, float roll_deg, float p_dps,
+                           float &angle_err_deg, float &p_cmd_dps, float &rate_err_dps)
+{
+    angle_err_deg = roll_cmd_deg - roll_deg;
+    p_cmd_dps = smc_attitude_rate_cmd(roll_cmd_deg, roll_deg, 25.0f);
+    rate_err_dps = p_cmd_dps - p_dps;
+}
+
 // smc_attitude_ch6: model-light pitch-rate sliding control. Positive pitch error commands opposite elevator.
 static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q_dps)
 {
@@ -61,6 +70,15 @@ static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q
     const float s_dps = q_cmd_dps - q_dps;
     const float delta_e = rate_gain * smc_attitude_sat(s_dps / boundary_dps) - damping_gain * q_dps;
     return constrain_float(delta_e, -output_limit, output_limit);
+}
+
+// smc_attitude_ch6: expose pitch outer/inner errors for low-rate debug output.
+static void smc_pitch_debug(float pitch_cmd_deg, float pitch_deg, float q_dps,
+                            float &angle_err_deg, float &q_cmd_dps, float &rate_err_dps)
+{
+    angle_err_deg = pitch_cmd_deg - pitch_deg;
+    q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 20.0f);
+    rate_err_dps = q_cmd_dps - q_dps;
 }
 
 /*****************************************
@@ -431,9 +449,19 @@ void Plane::set_servos_manual_passthrough(void)
         const float p_dps = degrees(gyro.x);
         const float q_dps = degrees(gyro.y);
 
-        SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, smc_roll_surface_out(roll_cmd_deg, roll_deg, p_dps));
-        SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, smc_pitch_surface_out(pitch_cmd_deg, pitch_deg, q_dps));
+        const float aileron_out = smc_roll_surface_out(roll_cmd_deg, roll_deg, p_dps);
+        const float elevator_out = smc_pitch_surface_out(pitch_cmd_deg, pitch_deg, q_dps);
+        SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, aileron_out);
+        SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, elevator_out);
+
+        // smc_attitude_ch6: cache SMC debug data; Log_Write_SMC() writes it from the logging task.
+        smc_log.active = true;
+        smc_roll_debug(roll_cmd_deg, roll_deg, p_dps, smc_log.roll_err_deg, smc_log.p_cmd_dps, smc_log.p_err_dps);
+        smc_pitch_debug(pitch_cmd_deg, pitch_deg, q_dps, smc_log.pitch_err_deg, smc_log.q_cmd_dps, smc_log.q_err_dps);
+        smc_log.aileron_out = aileron_out;
+        smc_log.elevator_out = elevator_out;
     } else {
+        smc_log.active = false;
         SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, roll_in_expo(false));
         SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, pitch_in_expo(false));
     }

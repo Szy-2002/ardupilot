@@ -60,6 +60,28 @@ void Plane::Log_Write_Fast(void)
     }
 }
 
+void Plane::Log_Write_SMC(void)
+{
+    if (!smc_log.active) {
+        return;
+    }
+
+    logger.Write("SMC",
+                 "TimeUS,RErr,PCmd,PErr,AOut,TErr,QCmd,QErr,EOut",
+                 "sdddddddd",
+                 "F--------",
+                 "Qffffffff",
+                 AP_HAL::micros64(),
+                 smc_log.roll_err_deg,
+                 smc_log.p_cmd_dps,
+                 smc_log.p_err_dps,
+                 smc_log.aileron_out,
+                 smc_log.pitch_err_deg,
+                 smc_log.q_cmd_dps,
+                 smc_log.q_err_dps,
+                 smc_log.elevator_out);
+}
+
 
 struct PACKED log_Control_Tuning {
     LOG_PACKET_HEADER;
@@ -536,6 +558,7 @@ void Plane::Log_Write_Status() {}
 void Plane::Log_Write_Guided(void) {}
 void Plane::Log_Write_MavCmdI(const mavlink_command_int_t &packet) {}
 void Plane::Log_Write_RC(void) {}
+void Plane::Log_Write_SMC(void) {}
 void Plane::Log_Write_Vehicle_Startup_Messages() {}
 
 void Plane::log_init(void) {}
