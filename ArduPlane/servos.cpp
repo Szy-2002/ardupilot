@@ -30,8 +30,8 @@ static float smc_attitude_rate_cmd(float angle_cmd_deg, float angle_deg, float r
 {
     const float angle_gain = 2.0f;
     const float boundary_deg = 5.0f;
-    const float err_deg = angle_deg - angle_cmd_deg;
-    const float rate_cmd_dps = -angle_gain * boundary_deg * smc_attitude_sat(err_deg / boundary_deg);
+    const float err_deg = angle_cmd_deg - angle_deg;
+    const float rate_cmd_dps = angle_gain * boundary_deg * smc_attitude_sat(err_deg / boundary_deg);
     return constrain_float(rate_cmd_dps, -rate_limit_dps, rate_limit_dps);
 }
 
