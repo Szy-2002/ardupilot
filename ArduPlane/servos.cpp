@@ -44,8 +44,8 @@ static float smc_roll_surface_out(float roll_cmd_deg, float roll_deg, float p_dp
     const float output_limit = 3150.0f; // 70% of SERVO_MAX.
 
     const float p_cmd_dps = smc_attitude_rate_cmd(roll_cmd_deg, roll_deg, 25.0f);
-    const float s_dps = p_dps - p_cmd_dps;
-    const float delta_a = -rate_gain * smc_attitude_sat(s_dps / boundary_dps) - damping_gain * p_dps;
+    const float s_dps = p_cmd_dps - p_dps;
+    const float delta_a = rate_gain * smc_attitude_sat(s_dps / boundary_dps) - damping_gain * p_dps;
     return constrain_float(delta_a, -output_limit, output_limit);
 }
 
@@ -58,8 +58,8 @@ static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q
     const float output_limit = 3150.0f; // 70% of SERVO_MAX.
 
     const float q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 20.0f);
-    const float s_dps = q_dps - q_cmd_dps;
-    const float delta_e = -rate_gain * smc_attitude_sat(s_dps / boundary_dps) - damping_gain * q_dps;
+    const float s_dps = q_cmd_dps - q_dps;
+    const float delta_e = rate_gain * smc_attitude_sat(s_dps / boundary_dps) - damping_gain * q_dps;
     return constrain_float(delta_e, -output_limit, output_limit);
 }
 
