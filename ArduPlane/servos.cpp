@@ -395,10 +395,10 @@ void Plane::set_servos_manual_passthrough(void)
 #endif
 
     // mechanical_glide_ch8_manual: begin manual-mode mechanical glide throttle override
-    // mechanical_glide_ch8_manual: CH8 low enables glide logic; CH8 high/mid returns MANUAL throttle passthrough.
+    // mechanical_glide_ch8_manual: CH8 above 1800 enables glide logic; otherwise returns MANUAL throttle passthrough.
     static int glide_delay = 0;
     const uint16_t ch8_pwm = RC_Channels::get_radio_in(CH_8);
-    glide_flag = ch8_pwm < 1400;
+    glide_flag = ch8_pwm > 1800;
 
     ready_for_glide = (phase_now > 93.0f && phase_now < 123.0f);
     if (!glide_flag) {
