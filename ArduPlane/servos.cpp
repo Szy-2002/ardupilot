@@ -470,7 +470,7 @@ void Plane::set_servos_manual_passthrough(void)
 
         const float aileron_target = smc_roll_surface_out(roll_cmd_deg, roll_deg, smc_state.p_filt_dps);
         const float elevator_target = smc_pitch_surface_out(pitch_cmd_deg, pitch_deg, smc_state.q_filt_dps);
-        const float max_output_change = 120.0f;
+        const float max_output_change = 240.0f;
         const float aileron_out = smc_slew_limit(aileron_target, smc_state.last_aileron_out, max_output_change);
         const float elevator_out = smc_slew_limit(elevator_target, smc_state.last_elevator_out, max_output_change);
         smc_state.last_aileron_out = aileron_out;
