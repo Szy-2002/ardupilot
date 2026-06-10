@@ -25,6 +25,12 @@ static float smc_attitude_sat(float value)
     return constrain_float(value, -1.0f, 1.0f);
 }
 
+// smc_attitude_ch6: limit output step per 400Hz control update to reduce servo/structure excitation.
+static float smc_slew_limit(float target, float previous, float max_change)
+{
+    return previous + constrain_float(target - previous, -max_change, max_change);
+}
+
 // smc_attitude_ch6: model-light outer loop; angle units are deg, rate output is deg/s.
 static float smc_attitude_rate_cmd(float angle_cmd_deg, float angle_deg, float rate_limit_dps)
 {
@@ -449,19 +455,39 @@ void Plane::set_servos_manual_passthrough(void)
         const float p_dps = degrees(gyro.x);
         const float q_dps = degrees(gyro.y);
 
-        const float aileron_out = smc_roll_surface_out(roll_cmd_deg, roll_deg, p_dps);
-        const float elevator_out = smc_pitch_surface_out(pitch_cmd_deg, pitch_deg, q_dps);
+        // smc_attitude_ch6: low-pass p/q before the inner loop to avoid gyro/structure noise driving the servos.
+        const float rate_filter_alpha = 0.15f;
+        if (!smc_state.initialized) {
+            smc_state.initialized = true;
+            smc_state.p_filt_dps = p_dps;
+            smc_state.q_filt_dps = q_dps;
+            smc_state.last_aileron_out = roll_in_expo(false);
+            smc_state.last_elevator_out = pitch_in_expo(false);
+        } else {
+            smc_state.p_filt_dps += rate_filter_alpha * (p_dps - smc_state.p_filt_dps);
+            smc_state.q_filt_dps += rate_filter_alpha * (q_dps - smc_state.q_filt_dps);
+        }
+
+        const float aileron_target = smc_roll_surface_out(roll_cmd_deg, roll_deg, smc_state.p_filt_dps);
+        const float elevator_target = smc_pitch_surface_out(pitch_cmd_deg, pitch_deg, smc_state.q_filt_dps);
+        const float max_output_change = 120.0f;
+        const float aileron_out = smc_slew_limit(aileron_target, smc_state.last_aileron_out, max_output_change);
+        const float elevator_out = smc_slew_limit(elevator_target, smc_state.last_elevator_out, max_output_change);
+        smc_state.last_aileron_out = aileron_out;
+        smc_state.last_elevator_out = elevator_out;
+
         SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, aileron_out);
         SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, elevator_out);
 
         // smc_attitude_ch6: cache SMC debug data; Log_Write_SMC() writes it from the logging task.
         smc_log.active = true;
-        smc_roll_debug(roll_cmd_deg, roll_deg, p_dps, smc_log.roll_err_deg, smc_log.p_cmd_dps, smc_log.p_err_dps);
-        smc_pitch_debug(pitch_cmd_deg, pitch_deg, q_dps, smc_log.pitch_err_deg, smc_log.q_cmd_dps, smc_log.q_err_dps);
+        smc_roll_debug(roll_cmd_deg, roll_deg, smc_state.p_filt_dps, smc_log.roll_err_deg, smc_log.p_cmd_dps, smc_log.p_err_dps);
+        smc_pitch_debug(pitch_cmd_deg, pitch_deg, smc_state.q_filt_dps, smc_log.pitch_err_deg, smc_log.q_cmd_dps, smc_log.q_err_dps);
         smc_log.aileron_out = aileron_out;
         smc_log.elevator_out = elevator_out;
     } else {
         smc_log.active = false;
+        smc_state.initialized = false;
         SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, roll_in_expo(false));
         SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, pitch_in_expo(false));
     }

@@ -225,6 +225,15 @@ private:
         float elevator_out;
     } smc_log;
 
+    // smc_attitude_ch6: runtime filter and slew state for the SMC controller
+    struct {
+        bool initialized;
+        float p_filt_dps;
+        float q_filt_dps;
+        float last_aileron_out;
+        float last_elevator_out;
+    } smc_state;
+
     /*
       keep steering and rudder control separated until we update servos,
       to allow for a separate wheel servo from rudder servo
