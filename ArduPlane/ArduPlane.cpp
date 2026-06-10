@@ -244,6 +244,7 @@ void Plane::update_logging1(void)
         ahrs.Write_AOA_SSA();
 
     Log_Write_SMC();
+    Log_Write_Flapping();
 
     //Log_Write_Encoder();
 }

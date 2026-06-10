@@ -89,6 +89,17 @@ void Plane::Log_Write_SMC(void)
                  (float)elevator_pwm);
 }
 
+void Plane::Log_Write_Flapping(void)
+{
+    logger.Write("FLAP",
+                 "TimeUS,FLAPPING",
+                 "sd",
+                 "F-",
+                 "Qf",
+                 AP_HAL::micros64(),
+                 phase_now);
+}
+
 
 struct PACKED log_Control_Tuning {
     LOG_PACKET_HEADER;
@@ -566,6 +577,7 @@ void Plane::Log_Write_Guided(void) {}
 void Plane::Log_Write_MavCmdI(const mavlink_command_int_t &packet) {}
 void Plane::Log_Write_RC(void) {}
 void Plane::Log_Write_SMC(void) {}
+void Plane::Log_Write_Flapping(void) {}
 void Plane::Log_Write_Vehicle_Startup_Messages() {}
 
 void Plane::log_init(void) {}
