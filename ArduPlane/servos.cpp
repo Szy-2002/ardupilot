@@ -28,8 +28,8 @@ static float smc_attitude_sat(float value)
 // smc_attitude_ch6: model-light outer loop; angle units are deg, rate output is deg/s.
 static float smc_attitude_rate_cmd(float angle_cmd_deg, float angle_deg, float rate_limit_dps)
 {
-    const float angle_gain = 10.0f;
-    const float boundary_deg = 5.0f;
+    const float angle_gain = 3.0f;
+    const float boundary_deg = 15.0f;
     const float err_deg = angle_cmd_deg - angle_deg;
     const float rate_cmd_dps = angle_gain * boundary_deg * smc_attitude_sat(err_deg / boundary_deg);
     return constrain_float(rate_cmd_dps, -rate_limit_dps, rate_limit_dps);
@@ -40,8 +40,8 @@ static float smc_roll_surface_out(float roll_cmd_deg, float roll_deg, float p_dp
 {
     const float rate_gain = 1400.0f;
     const float damping_gain = 2.0f;
-    const float boundary_dps = 8.0f;
-    const float output_limit = 3150.0f; // 70% of SERVO_MAX.
+    const float boundary_dps = 20.0f;
+    const float output_limit = SERVO_MAX; // 100% surface authority.
 
     const float p_cmd_dps = smc_attitude_rate_cmd(roll_cmd_deg, roll_deg, 25.0f);
     const float s_dps = p_cmd_dps - p_dps;
@@ -63,8 +63,8 @@ static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q
 {
     const float rate_gain = 1400.0f;
     const float damping_gain = 2.0f;
-    const float boundary_dps = 8.0f;
-    const float output_limit = 3150.0f; // 70% of SERVO_MAX.
+    const float boundary_dps = 20.0f;
+    const float output_limit = SERVO_MAX; // 100% surface authority.
 
     const float q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 20.0f);
     const float s_dps = q_cmd_dps - q_dps;
