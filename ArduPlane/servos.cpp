@@ -38,9 +38,9 @@ static float smc_attitude_rate_cmd(float angle_cmd_deg, float angle_deg, float r
 // smc_attitude_ch6: model-light roll-rate sliding control. Positive roll error commands opposite aileron.
 static float smc_roll_surface_out(float roll_cmd_deg, float roll_deg, float p_dps)
 {
-    const float rate_gain = 3800.0f;
-    const float damping_gain = 3.5f;
-    const float boundary_dps = 45.0f;
+    const float rate_gain = 2200.0f;
+    const float damping_gain = 2.5f;
+    const float boundary_dps = 70.0f;
     const float output_limit = SERVO_MAX; // 100% surface authority.
 
     const float p_cmd_dps = smc_attitude_rate_cmd(roll_cmd_deg, roll_deg, 25.0f);
@@ -61,9 +61,9 @@ static void smc_roll_debug(float roll_cmd_deg, float roll_deg, float p_dps,
 // smc_attitude_ch6: model-light pitch-rate sliding control. Positive pitch error commands opposite elevator.
 static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q_dps)
 {
-    const float rate_gain = 3800.0f;
-    const float damping_gain = 3.5f;
-    const float boundary_dps = 45.0f;
+    const float rate_gain = 2200.0f;
+    const float damping_gain = 2.5f;
+    const float boundary_dps = 70.0f;
     const float output_limit = SERVO_MAX; // 100% surface authority.
 
     const float q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 20.0f);
