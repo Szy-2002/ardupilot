@@ -66,12 +66,12 @@ static void smc_roll_debug(float roll_cmd_deg, float roll_deg, float p_dps,
 // smc_attitude_ch6: model-light pitch-rate sliding control. Positive pitch error commands opposite elevator.
 static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q_dps)
 {
-    const float rate_gain = 1200.0f;
-    const float damping_gain = 4.0f;
-    const float boundary_dps = 90.0f;
+    const float rate_gain = 2200.0f;
+    const float damping_gain = 3.0f;
+    const float boundary_dps = 60.0f;
     const float output_limit = SERVO_MAX; // 100% surface authority.
 
-    const float q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 15.0f, 2.0f);
+    const float q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 25.0f, 3.5f);
     const float s_dps = q_cmd_dps - q_dps;
     const float delta_e = rate_gain * smc_attitude_sat(s_dps / boundary_dps) - damping_gain * q_dps;
     return constrain_float(delta_e, -output_limit, output_limit);
@@ -82,7 +82,7 @@ static void smc_pitch_debug(float pitch_cmd_deg, float pitch_deg, float q_dps,
                             float &angle_err_deg, float &q_cmd_dps, float &rate_err_dps)
 {
     angle_err_deg = pitch_cmd_deg - pitch_deg;
-    q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 15.0f, 2.0f);
+    q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 25.0f, 3.5f);
     rate_err_dps = q_cmd_dps - q_dps;
 }
 
@@ -471,7 +471,7 @@ void Plane::set_servos_manual_passthrough(void)
         const float aileron_target = smc_roll_surface_out(roll_cmd_deg, roll_deg, smc_state.p_filt_dps);
         const float elevator_target = smc_pitch_surface_out(pitch_cmd_deg, pitch_deg, smc_state.q_filt_dps);
         const float max_aileron_change = 400.0f;
-        const float max_elevator_change = 180.0f;
+        const float max_elevator_change = 300.0f;
         const float aileron_out = smc_slew_limit(aileron_target, smc_state.last_aileron_out, max_aileron_change);
         const float elevator_out = smc_slew_limit(elevator_target, smc_state.last_elevator_out, max_elevator_change);
         smc_state.last_aileron_out = aileron_out;
