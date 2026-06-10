@@ -28,7 +28,7 @@ static float smc_attitude_sat(float value)
 // smc_attitude_ch6: model-light outer loop; angle units are deg, rate output is deg/s.
 static float smc_attitude_rate_cmd(float angle_cmd_deg, float angle_deg, float rate_limit_dps)
 {
-    const float angle_gain = 3.0f;
+    const float angle_gain = 5.0f;
     const float boundary_deg = 15.0f;
     const float err_deg = angle_cmd_deg - angle_deg;
     const float rate_cmd_dps = angle_gain * boundary_deg * smc_attitude_sat(err_deg / boundary_deg);
@@ -38,12 +38,12 @@ static float smc_attitude_rate_cmd(float angle_cmd_deg, float angle_deg, float r
 // smc_attitude_ch6: model-light roll-rate sliding control. Positive roll error commands opposite aileron.
 static float smc_roll_surface_out(float roll_cmd_deg, float roll_deg, float p_dps)
 {
-    const float rate_gain = 2200.0f;
+    const float rate_gain = 2800.0f;
     const float damping_gain = 2.5f;
-    const float boundary_dps = 70.0f;
+    const float boundary_dps = 55.0f;
     const float output_limit = SERVO_MAX; // 100% surface authority.
 
-    const float p_cmd_dps = smc_attitude_rate_cmd(roll_cmd_deg, roll_deg, 25.0f);
+    const float p_cmd_dps = smc_attitude_rate_cmd(roll_cmd_deg, roll_deg, 35.0f);
     const float s_dps = p_cmd_dps - p_dps;
     const float delta_a = rate_gain * smc_attitude_sat(s_dps / boundary_dps) - damping_gain * p_dps;
     return constrain_float(delta_a, -output_limit, output_limit);
@@ -54,19 +54,19 @@ static void smc_roll_debug(float roll_cmd_deg, float roll_deg, float p_dps,
                            float &angle_err_deg, float &p_cmd_dps, float &rate_err_dps)
 {
     angle_err_deg = roll_cmd_deg - roll_deg;
-    p_cmd_dps = smc_attitude_rate_cmd(roll_cmd_deg, roll_deg, 25.0f);
+    p_cmd_dps = smc_attitude_rate_cmd(roll_cmd_deg, roll_deg, 35.0f);
     rate_err_dps = p_cmd_dps - p_dps;
 }
 
 // smc_attitude_ch6: model-light pitch-rate sliding control. Positive pitch error commands opposite elevator.
 static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q_dps)
 {
-    const float rate_gain = 2200.0f;
+    const float rate_gain = 2800.0f;
     const float damping_gain = 2.5f;
-    const float boundary_dps = 70.0f;
+    const float boundary_dps = 55.0f;
     const float output_limit = SERVO_MAX; // 100% surface authority.
 
-    const float q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 20.0f);
+    const float q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 30.0f);
     const float s_dps = q_cmd_dps - q_dps;
     const float delta_e = rate_gain * smc_attitude_sat(s_dps / boundary_dps) - damping_gain * q_dps;
     return constrain_float(delta_e, -output_limit, output_limit);
@@ -77,7 +77,7 @@ static void smc_pitch_debug(float pitch_cmd_deg, float pitch_deg, float q_dps,
                             float &angle_err_deg, float &q_cmd_dps, float &rate_err_dps)
 {
     angle_err_deg = pitch_cmd_deg - pitch_deg;
-    q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 20.0f);
+    q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 30.0f);
     rate_err_dps = q_cmd_dps - q_dps;
 }
 
