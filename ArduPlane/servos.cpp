@@ -45,7 +45,7 @@ static float smc_attitude_rate_cmd(float angle_cmd_deg, float angle_deg, float r
 static float smc_roll_surface_out(float roll_cmd_deg, float roll_deg, float p_dps)
 {
     const float rate_gain = 3300.0f;
-    const float damping_gain = 2.5f;
+    const float damping_gain = 1.0f;
     const float boundary_dps = 55.0f;
     const float output_limit = SERVO_MAX; // 100% surface authority.
 
@@ -68,7 +68,7 @@ static void smc_roll_debug(float roll_cmd_deg, float roll_deg, float p_dps,
 static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q_dps)
 {
     const float rate_gain = 3600.0f;
-    const float damping_gain = 2.5f;
+    const float damping_gain = 1.0f;
     const float boundary_dps = 55.0f;
     const float output_limit = SERVO_MAX; // 100% surface authority.
 
@@ -470,7 +470,7 @@ void Plane::set_servos_manual_passthrough(void)
 
         const float aileron_target = smc_roll_surface_out(roll_cmd_deg, roll_deg, smc_state.p_filt_dps);
         const float elevator_target = smc_pitch_surface_out(pitch_cmd_deg, pitch_deg, smc_state.q_filt_dps);
-        const float max_output_change = 240.0f;
+        const float max_output_change = 400.0f;
         const float aileron_out = smc_slew_limit(aileron_target, smc_state.last_aileron_out, max_output_change);
         const float elevator_out = smc_slew_limit(elevator_target, smc_state.last_elevator_out, max_output_change);
         smc_state.last_aileron_out = aileron_out;
