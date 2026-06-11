@@ -216,12 +216,10 @@ private:
     struct {
         bool active;
         float roll_err_deg;
-        float p_cmd_dps;
-        float p_err_dps;
+        float p_rate_dps;
         float aileron_out;
         float pitch_err_deg;
-        float q_cmd_dps;
-        float q_err_dps;
+        float q_rate_dps;
         float elevator_out;
     } smc_log;
 

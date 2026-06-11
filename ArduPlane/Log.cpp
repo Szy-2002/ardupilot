@@ -72,19 +72,17 @@ void Plane::Log_Write_SMC(void)
     SRV_Channels::get_output_pwm(SRV_Channel::k_elevator, elevator_pwm);
 
     logger.Write("SMC",
-                 "TimeUS,RErr,PCmd,PErr,AOut,APwm,TErr,QCmd,QErr,EOut,EPwm",
-                 "sdddd-dddd-",
-                 "F----------",
-                 "Qffffffffff",
+                 "TimeUS,RErr,PRate,AOut,APwm,TErr,QRate,EOut,EPwm",
+                 "sddd-ddd-",
+                 "F--------",
+                 "Qffffffff",
                  AP_HAL::micros64(),
                  smc_log.roll_err_deg,
-                 smc_log.p_cmd_dps,
-                 smc_log.p_err_dps,
+                 smc_log.p_rate_dps,
                  smc_log.aileron_out,
                  (float)aileron_pwm,
                  smc_log.pitch_err_deg,
-                 smc_log.q_cmd_dps,
-                 smc_log.q_err_dps,
+                 smc_log.q_rate_dps,
                  smc_log.elevator_out,
                  (float)elevator_pwm);
 }

@@ -31,59 +31,50 @@ static float smc_slew_limit(float target, float previous, float max_change)
     return previous + constrain_float(target - previous, -max_change, max_change);
 }
 
-// smc_attitude_ch6: model-light outer loop; angle units are deg, rate output is deg/s.
-static float smc_attitude_rate_cmd(float angle_cmd_deg, float angle_deg, float rate_limit_dps, float angle_gain)
-{
-    const float boundary_deg = 15.0f;
-    const float err_deg = angle_cmd_deg - angle_deg;
-    const float rate_cmd_dps = angle_gain * boundary_deg * smc_attitude_sat(err_deg / boundary_deg);
-    return constrain_float(rate_cmd_dps, -rate_limit_dps, rate_limit_dps);
-}
-
-// smc_attitude_ch6: model-light roll-rate sliding control. Positive roll error commands opposite aileron.
+// smc_attitude_ch6: single-loop first-order attitude SMC. Positive roll error commands opposite aileron.
 static float smc_roll_surface_out(float roll_cmd_deg, float roll_deg, float p_dps)
 {
-    const float rate_gain = 2400.0f;
+    const float proportional_gain = 120.0f;
+    const float switching_gain = 900.0f;
+    const float boundary_deg = 12.0f;
     const float damping_gain = 1.0f;
-    const float boundary_dps = 55.0f;
     const float output_limit = SERVO_MAX; // 100% surface authority.
 
-    const float p_cmd_dps = smc_attitude_rate_cmd(roll_cmd_deg, roll_deg, 35.0f, 5.0f);
-    const float s_dps = p_cmd_dps - p_dps;
-    const float delta_a = rate_gain * smc_attitude_sat(s_dps / boundary_dps) - damping_gain * p_dps;
+    const float err_deg = roll_cmd_deg - roll_deg;
+    const float delta_a = proportional_gain * err_deg + switching_gain * smc_attitude_sat(err_deg / boundary_deg) -
+                           damping_gain * p_dps;
     return constrain_float(delta_a, -output_limit, output_limit);
 }
 
-// smc_attitude_ch6: expose roll outer/inner errors for low-rate debug output.
+// smc_attitude_ch6: expose roll attitude error and filtered rate for low-rate debug output.
 static void smc_roll_debug(float roll_cmd_deg, float roll_deg, float p_dps,
-                           float &angle_err_deg, float &p_cmd_dps, float &rate_err_dps)
+                           float &angle_err_deg, float &rate_dps)
 {
     angle_err_deg = roll_cmd_deg - roll_deg;
-    p_cmd_dps = smc_attitude_rate_cmd(roll_cmd_deg, roll_deg, 35.0f, 5.0f);
-    rate_err_dps = p_cmd_dps - p_dps;
+    rate_dps = p_dps;
 }
 
-// smc_attitude_ch6: model-light pitch-rate sliding control. Positive pitch error commands opposite elevator.
+// smc_attitude_ch6: single-loop first-order attitude SMC. Positive pitch error commands opposite elevator.
 static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q_dps)
 {
-    const float rate_gain = 2200.0f;
+    const float proportional_gain = 100.0f;
+    const float switching_gain = 800.0f;
+    const float boundary_deg = 12.0f;
     const float damping_gain = 3.0f;
-    const float boundary_dps = 60.0f;
     const float output_limit = SERVO_MAX; // 100% surface authority.
 
-    const float q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 25.0f, 3.5f);
-    const float s_dps = q_cmd_dps - q_dps;
-    const float delta_e = rate_gain * smc_attitude_sat(s_dps / boundary_dps) - damping_gain * q_dps;
+    const float err_deg = pitch_cmd_deg - pitch_deg;
+    const float delta_e = proportional_gain * err_deg + switching_gain * smc_attitude_sat(err_deg / boundary_deg) -
+                           damping_gain * q_dps;
     return constrain_float(delta_e, -output_limit, output_limit);
 }
 
-// smc_attitude_ch6: expose pitch outer/inner errors for low-rate debug output.
+// smc_attitude_ch6: expose pitch attitude error and filtered rate for low-rate debug output.
 static void smc_pitch_debug(float pitch_cmd_deg, float pitch_deg, float q_dps,
-                            float &angle_err_deg, float &q_cmd_dps, float &rate_err_dps)
+                            float &angle_err_deg, float &rate_dps)
 {
     angle_err_deg = pitch_cmd_deg - pitch_deg;
-    q_cmd_dps = smc_attitude_rate_cmd(pitch_cmd_deg, pitch_deg, 25.0f, 3.5f);
-    rate_err_dps = q_cmd_dps - q_dps;
+    rate_dps = q_dps;
 }
 
 /*****************************************
@@ -482,8 +473,8 @@ void Plane::set_servos_manual_passthrough(void)
 
         // smc_attitude_ch6: cache SMC debug data; Log_Write_SMC() writes it from the logging task.
         smc_log.active = true;
-        smc_roll_debug(roll_cmd_deg, roll_deg, smc_state.p_filt_dps, smc_log.roll_err_deg, smc_log.p_cmd_dps, smc_log.p_err_dps);
-        smc_pitch_debug(pitch_cmd_deg, pitch_deg, smc_state.q_filt_dps, smc_log.pitch_err_deg, smc_log.q_cmd_dps, smc_log.q_err_dps);
+        smc_roll_debug(roll_cmd_deg, roll_deg, smc_state.p_filt_dps, smc_log.roll_err_deg, smc_log.p_rate_dps);
+        smc_pitch_debug(pitch_cmd_deg, pitch_deg, smc_state.q_filt_dps, smc_log.pitch_err_deg, smc_log.q_rate_dps);
         smc_log.aileron_out = aileron_out;
         smc_log.elevator_out = elevator_out;
     } else {
