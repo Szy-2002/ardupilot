@@ -57,8 +57,8 @@ static void smc_roll_debug(float roll_cmd_deg, float roll_deg, float p_dps,
 // smc_attitude_ch6: single-loop first-order attitude SMC. Positive pitch error commands opposite elevator.
 static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q_dps)
 {
-    const float proportional_gain = 100.0f;
-    const float switching_gain = 800.0f;
+    const float proportional_gain = 80.0f;
+    const float switching_gain = 650.0f;
     const float boundary_deg = 12.0f;
     const float damping_gain = 3.0f;
     const float output_limit = SERVO_MAX; // 100% surface authority.
@@ -438,7 +438,7 @@ void Plane::set_servos_manual_passthrough(void)
     if (smc_enabled) {
         // smc_attitude_ch6: hold level attitude when enabled.
         const float roll_cmd_deg = 0.0f;
-        const float pitch_cmd_deg = -6.0f;
+        const float pitch_cmd_deg = -9.0f;
         const float roll_deg = ahrs.roll_sensor * 0.01f;
         const float pitch_deg = ahrs.pitch_sensor * 0.01f;
         const Vector3f &gyro = ahrs.get_gyro();
