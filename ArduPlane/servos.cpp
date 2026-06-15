@@ -438,7 +438,7 @@ void Plane::set_servos_manual_passthrough(void)
     if (smc_enabled) {
         // smc_attitude_ch6: hold level attitude when enabled.
         const float roll_cmd_deg = 0.0f;
-        const float pitch_cmd_deg = -3.0f;
+        const float pitch_cmd_deg = -6.0f;
         const float roll_deg = ahrs.roll_sensor * 0.01f;
         const float pitch_deg = ahrs.pitch_sensor * 0.01f;
         const Vector3f &gyro = ahrs.get_gyro();
