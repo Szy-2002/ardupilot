@@ -31,18 +31,18 @@ static float smc_slew_limit(float target, float previous, float max_change)
     return previous + constrain_float(target - previous, -max_change, max_change);
 }
 
-// smc_attitude_ch6: single-loop first-order attitude SMC. Positive roll error commands opposite aileron.
+// smc_attitude_ch6: first-order attitude SMC with s = e_dot + lambda*e.
 static float smc_roll_surface_out(float roll_cmd_deg, float roll_deg, float p_dps)
 {
-    const float proportional_gain = 120.0f;
+    const float lambda = 3.0f;
+    const float surface_gain = 80.0f;
     const float switching_gain = 900.0f;
-    const float boundary_deg = 12.0f;
-    const float damping_gain = 1.0f;
+    const float boundary_surface = 30.0f;
     const float output_limit = SERVO_MAX; // 100% surface authority.
 
     const float err_deg = roll_cmd_deg - roll_deg;
-    const float delta_a = proportional_gain * err_deg + switching_gain * smc_attitude_sat(err_deg / boundary_deg) -
-                           damping_gain * p_dps;
+    const float surface = -p_dps + lambda * err_deg;
+    const float delta_a = surface_gain * surface + switching_gain * smc_attitude_sat(surface / boundary_surface);
     return constrain_float(delta_a, -output_limit, output_limit);
 }
 
@@ -54,18 +54,18 @@ static void smc_roll_debug(float roll_cmd_deg, float roll_deg, float p_dps,
     rate_dps = p_dps;
 }
 
-// smc_attitude_ch6: single-loop first-order attitude SMC. Positive pitch error commands opposite elevator.
+// smc_attitude_ch6: first-order attitude SMC with s = e_dot + lambda*e.
 static float smc_pitch_surface_out(float pitch_cmd_deg, float pitch_deg, float q_dps)
 {
-    const float proportional_gain = 80.0f;
+    const float lambda = 2.0f;
+    const float surface_gain = 70.0f;
     const float switching_gain = 650.0f;
-    const float boundary_deg = 12.0f;
-    const float damping_gain = 3.0f;
+    const float boundary_surface = 30.0f;
     const float output_limit = SERVO_MAX; // 100% surface authority.
 
     const float err_deg = pitch_cmd_deg - pitch_deg;
-    const float delta_e = proportional_gain * err_deg + switching_gain * smc_attitude_sat(err_deg / boundary_deg) -
-                           damping_gain * q_dps;
+    const float surface = -q_dps + lambda * err_deg;
+    const float delta_e = surface_gain * surface + switching_gain * smc_attitude_sat(surface / boundary_surface);
     return constrain_float(delta_e, -output_limit, output_limit);
 }
 
