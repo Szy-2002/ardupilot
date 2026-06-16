@@ -375,53 +375,8 @@ void Plane::set_servos_idle(void)
  */
 void Plane::set_servos_manual_passthrough(void)
 {
-    // 3211detection: trigger one control-surface 3211 excitation when RC channel 6 goes high
-    const uint16_t ch6_pwm = RC_Channels::get_radio_in(CH_6);
-    if (ch6_pwm > 1600) {
-        const uint32_t now_ms = AP_HAL::millis();
-        if (!manual_3211_switch_high) {
-            manual_3211_active = true;
-            manual_3211_start_ms = now_ms;
-        }
-        manual_3211_switch_high = true;
-    } else {
-        manual_3211_active = false;
-        manual_3211_switch_high = false;
-    }
-
-    // 3211detection: channel 7 selects aileron below/equal 1600, elevator above 1600
-    const bool manual_3211_use_elevator = RC_Channels::get_radio_in(CH_7) > 1600;
-
-    // 3211detection: short 3-2-1-1 excitation for the unpowered, statically unstable fixed-wing state.
-    // 3211detection: 40% of the 800-2200 PWM range around 1500 is 1780/1220.
-    // 3211detection: base time is 200ms: output 1780/1220/1780/1220 for 600/400/200/200ms, then hold trim.
-    if (manual_3211_switch_high) {
-        uint16_t excitation_pwm = 1500;
-        if (manual_3211_active) {
-            const uint32_t elapsed_ms = AP_HAL::millis() - manual_3211_start_ms;
-            if (elapsed_ms < 600) {
-                excitation_pwm = 1780;
-            } else if (elapsed_ms < 1000) {
-                excitation_pwm = 1220;
-            } else if (elapsed_ms < 1200) {
-                excitation_pwm = 1780;
-            } else if (elapsed_ms < 1400) {
-                excitation_pwm = 1220;
-            } else {
-                manual_3211_active = false;
-            }
-        }
-        if (manual_3211_use_elevator) {
-            SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, roll_in_expo(false));
-            SRV_Channels::set_output_pwm(SRV_Channel::k_elevator, excitation_pwm);
-        } else {
-            SRV_Channels::set_output_pwm(SRV_Channel::k_aileron, excitation_pwm);
-            SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, pitch_in_expo(false));
-        }
-    } else {
-        SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, roll_in_expo(false));
-        SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, pitch_in_expo(false));
-    }
+    SRV_Channels::set_output_scaled(SRV_Channel::k_aileron, roll_in_expo(false));
+    SRV_Channels::set_output_scaled(SRV_Channel::k_elevator, pitch_in_expo(false));
     SRV_Channels::set_output_scaled(SRV_Channel::k_rudder, rudder_in_expo(false));
     float throttle = get_throttle_input(true);
     SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, throttle);
