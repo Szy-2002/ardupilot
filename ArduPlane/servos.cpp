@@ -394,48 +394,6 @@ void Plane::set_servos_manual_passthrough(void)
     }
 #endif
 
-    // mechanical_glide_ch8_manual: begin manual-mode mechanical glide throttle override
-    // mechanical_glide_ch8_manual: CH8 low enables glide logic; CH8 high/mid returns MANUAL throttle passthrough.
-    static int glide_delay = 0;
-    const uint16_t ch8_pwm = RC_Channels::get_radio_in(CH_8);
-    glide_flag = ch8_pwm < 1400;
-
-    ready_for_glide = (phase_now > 93.0f && phase_now < 123.0f);
-    if (!glide_flag) {
-        glide_delay = 0;
-        is_gliding = false;
-        ready_for_brake = false;
-        SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, throttle);
-    } else {
-        if (throttle <= 20) {
-            if (!is_gliding && phase_now > 178.0f && phase_now < 208.0f) {
-                glide_delay++;
-            }
-            if (glide_delay > 1) {
-                ready_for_brake = true;
-            }
-
-            if (ready_for_brake) {
-                if (is_gliding) {
-                    SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 0);
-                } else {
-                    SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 20);
-                }
-                if (ready_for_glide) {
-                    SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 0);
-                    is_gliding = true;
-                }
-            } else {
-                SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 20);
-            }
-        } else {
-            glide_delay = 0;
-            is_gliding = false;
-            ready_for_brake = false;
-            SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, throttle);
-        }
-    }
-    // mechanical_glide_ch8_manual: end manual-mode mechanical glide throttle override
 }
 
 /*
@@ -527,7 +485,6 @@ void Plane::throttle_watt_limiter(int8_t &min_throttle, int8_t &max_throttle)
  */
 void Plane::set_servos_controlled(void)
 {
-    // mechanical_glide_ch8_manual: mechanical glide throttle logic was moved to MANUAL passthrough.
     if (flight_stage == AP_Vehicle::FixedWing::FLIGHT_LAND) {
         // allow landing to override servos if it would like to
         landing.override_servos();
@@ -616,6 +573,57 @@ void Plane::set_servos_controlled(void)
             SRV_Channels::set_output_scaled(SRV_Channel::k_throttle,
                                             constrain_int16(get_adjusted_throttle_input(true), min_throttle, max_throttle));
         }
+
+        // mechanical_glide_ch8_stabilize: begin STABILIZE-mode mechanical glide throttle override
+        // mechanical_glide_ch8_stabilize: parameters kept unchanged from the previous MANUAL implementation.
+        static int glide_delay = 0;
+        if (control_mode == &mode_stabilize) {
+            const uint16_t ch8_pwm = RC_Channels::get_radio_in(CH_8);
+            const float throttle = SRV_Channels::get_output_scaled(SRV_Channel::k_throttle);
+            glide_flag = ch8_pwm < 1400;
+
+            ready_for_glide = (phase_now > 93.0f && phase_now < 123.0f);
+            if (!glide_flag) {
+                glide_delay = 0;
+                is_gliding = false;
+                ready_for_brake = false;
+                SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, throttle);
+            } else {
+                if (throttle <= 20) {
+                    if (!is_gliding && phase_now > 178.0f && phase_now < 208.0f) {
+                        glide_delay++;
+                    }
+                    if (glide_delay > 1) {
+                        ready_for_brake = true;
+                    }
+
+                    if (ready_for_brake) {
+                        if (is_gliding) {
+                            SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 0);
+                        } else {
+                            SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 20);
+                        }
+                        if (ready_for_glide) {
+                            SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 0);
+                            is_gliding = true;
+                        }
+                    } else {
+                        SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, 20);
+                    }
+                } else {
+                    glide_delay = 0;
+                    is_gliding = false;
+                    ready_for_brake = false;
+                    SRV_Channels::set_output_scaled(SRV_Channel::k_throttle, throttle);
+                }
+            }
+        } else {
+            glide_delay = 0;
+            is_gliding = false;
+            ready_for_brake = false;
+            glide_flag = false;
+        }
+        // mechanical_glide_ch8_stabilize: end STABILIZE-mode mechanical glide throttle override
     } else if (control_mode->is_guided_mode() &&
                guided_throttle_passthru) {
         // manual pass through of throttle while in GUIDED
