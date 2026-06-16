@@ -580,7 +580,7 @@ void Plane::set_servos_controlled(void)
         if (control_mode == &mode_stabilize) {
             const uint16_t ch8_pwm = RC_Channels::get_radio_in(CH_8);
             const float throttle = SRV_Channels::get_output_scaled(SRV_Channel::k_throttle);
-            glide_flag = ch8_pwm < 1400;
+            glide_flag = ch8_pwm > 1800;
 
             ready_for_glide = (phase_now > 93.0f && phase_now < 123.0f);
             if (!glide_flag) {
