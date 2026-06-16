@@ -575,7 +575,6 @@ void Plane::set_servos_controlled(void)
         }
 
         // mechanical_glide_ch8_stabilize: begin STABILIZE-mode mechanical glide throttle override
-        // mechanical_glide_ch8_stabilize: parameters kept unchanged from the previous MANUAL implementation.
         static int glide_delay = 0;
         if (control_mode == &mode_stabilize) {
             const uint16_t ch8_pwm = RC_Channels::get_radio_in(CH_8);
